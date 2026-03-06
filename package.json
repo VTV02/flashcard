@@ -1,0 +1,16 @@
+{
+  "name": "ielts-vocab-dev",
+  "version": "1.0.0",
+  "description": "IELTS Vocab.dev - Fullstack Learning Platform",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && node --watch index.js",
+    "client": "cd client && npx vite --port 3000",
+    "build": "cd server && npm install && cd ../client && npm install && npx vite build",
+    "start": "cd server && node index.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

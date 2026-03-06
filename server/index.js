@@ -1,0 +1,56 @@
+require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const path = require("path");
+
+const authRoutes = require("./routes/auth");
+const deckRoutes = require("./routes/decks");
+const progressRoutes = require("./routes/progress");
+const proxyRoutes = require("./routes/proxy");
+
+const app = express();
+const PORT = process.env.PORT || 5556;
+
+// Middleware
+app.use(cors());
+app.use(express.json({ limit: "10mb" }));
+
+// API Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/decks", deckRoutes);
+app.use("/api/progress", progressRoutes);
+app.use("/api", proxyRoutes);
+
+// Serve frontend in production
+const clientDist = path.join(__dirname, "..", "client", "dist");
+app.use(express.static(clientDist));
+app.get("*", (req, res) => {
+  if (!req.path.startsWith("/api")) {
+    res.sendFile(path.join(clientDist, "index.html"));
+  }
+});
+
+// Connect to MongoDB and start
+mongoose
+  .connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log("✅ MongoDB connected");
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on http://localhost:${PORT}`);
+      console.log(`   POST /api/auth/register  → Register`);
+      console.log(`   POST /api/auth/login     → Login`);
+      console.log(`   GET  /api/decks          → User Decks`);
+      console.log(`   GET  /api/progress       → User Progress`);
+      console.log(`   GET  /api/tts?text=      → Edge TTS`);
+      console.log(`   GET  /api/image?q=       → Image Search`);
+      console.log(`   POST /api/messages       → Anthropic AI`);
+    });
+  })
+  .catch((err) => {
+    console.error("❌ MongoDB connection error:", err.message);
+    console.log(
+      "💡 Make sure MongoDB is running. Install: https://www.mongodb.com/try/download/community",
+    );
+    process.exit(1);
+  });

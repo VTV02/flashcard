@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{ IELTS Vocab.dev }</title>
+    <meta
+      name="description"
+      content="IELTS Vocabulary Learning Platform - Flashcards, Quiz, Practice 4 Skills"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Sora:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body>
+    <!-- AUTH OVERLAY -->
+    <div class="auth-overlay open" id="authOverlay">
+      <div class="auth-card">
+        <div class="auth-title">{ IELTS Vocab.dev }</div>
+        <!-- Login Panel -->
+        <div id="loginPanel">
+          <form id="loginForm">
+            <input
+              class="auth-input"
+              type="text"
+              id="loginInput"
+              placeholder="Username hoặc Email"
+              autocomplete="username"
+              required
+            />
+            <input
+              class="auth-input"
+              type="password"
+              id="loginPassword"
+              placeholder="Mật khẩu"
+              autocomplete="current-password"
+              required
+            />
+            <div class="auth-error" id="loginError"></div>
+            <button class="auth-btn" type="submit">🔑 Đăng nhập</button>
+          </form>
+          <div class="auth-switch">
+            Chưa có tài khoản? <a id="switchToRegister">Đăng ký</a>
+          </div>
+        </div>
+        <!-- Register Panel -->
+        <div id="registerPanel" style="display: none">
+          <form id="registerForm">
+            <input
+              class="auth-input"
+              type="text"
+              id="regUsername"
+              placeholder="Username"
+              autocomplete="username"
+              required
+              minlength="3"
+            />
+            <input
+              class="auth-input"
+              type="email"
+              id="regEmail"
+              placeholder="Email"
+              autocomplete="email"
+              required
+            />
+            <input
+              class="auth-input"
+              type="password"
+              id="regPassword"
+              placeholder="Mật khẩu (≥6 ký tự)"
+              autocomplete="new-password"
+              required
+              minlength="6"
+            />
+            <div class="auth-error" id="registerError"></div>
+            <button class="auth-btn" type="submit">🚀 Đăng ký</button>
+          </form>
+          <div class="auth-switch">
+            Đã có tài khoản? <a id="switchToLogin">Đăng nhập</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="app">
+      <!-- User Bar -->
+      <div class="user-bar">
+        <span class="user-name" id="userBtn">👤 User</span>
+        <button class="logout-btn" onclick="logout()">🚪 Đăng xuất</button>
+      </div>
+      <div class="hdr">
+        <h1>{ IELTS Vocab.dev }</h1>
+        <p id="hdrSub">731 từ · 35 chủ đề · 9 chế độ học</p>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <input
+          type="file"
+          accept=".pdf,.txt,.csv"
+          class="uz-input"
+          id="fileInput"
+        />
+        <span class="uz-icon"
+          ><i data-lucide="upload-cloud" style="width: 32px; height: 32px"></i
+        ></span>
+        <div class="uz-title">
+          // Kéo thả PDF / TXT / CSV để AI compile flashcard
+        </div>
+        <div class="uz-sub">$ auto-extract --vocab --classify --translate</div>
+        <div class="uz-progress" id="uzProgress">
+          <div class="uz-pbar"><div class="uz-pfill" id="uzPfill"></div></div>
+          <div class="uz-ptext" id="uzPtext">Đang xử lý...</div>
+        </div>
+      </div>
+
+      <div class="deck-chips" id="deckChips"></div>
+
+      <div class="stats">
+        <div class="st">
+          <div class="st-n b" id="sTotal">0</div>
+          <div class="st-l">Tổng</div>
+        </div>
+        <div class="st">
+          <div class="st-n g" id="sKnown">0</div>
+          <div class="st-l">Biết</div>
+        </div>
+        <div class="st">
+          <div class="st-n r" id="sWrong">0</div>
+          <div class="st-l">Chưa</div>
+        </div>
+        <div class="st">
+          <div class="st-n y" id="sPct">0%</div>
+          <div class="st-l">Tiến độ</div>
+        </div>
+      </div>
+      <div class="pbar">
+        <div class="pfill" id="pBar" style="width: 0%"></div>
+      </div>
+
+      <div class="filter-row">
+        <label>Lọc:</label>
+        <button class="fbtn on" data-f="all" onclick="setFilter('all')">
+          Tất cả
+        </button>
+        <button class="fbtn" data-f="unknown" onclick="setFilter('unknown')">
+          <i data-lucide="circle-x" style="width: 14px; height: 14px"></i> Chưa
+          biết
+        </button>
+        <button
+          class="fbtn"
+          data-f="unreviewed"
+          onclick="setFilter('unreviewed')"
+        >
+          <i data-lucide="sparkles" style="width: 14px; height: 14px"></i> Chưa
+          ôn
+        </button>
+        <button class="fbtn" data-f="known" onclick="setFilter('known')">
+          <i data-lucide="circle-check" style="width: 14px; height: 14px"></i>
+          Đã biết
+        </button>
+        <button class="fbtn" data-f="srs" onclick="setFilter('srs')">
+          <i data-lucide="trending-up" style="width: 14px; height: 14px"></i>
+          SRS
+        </button>
+      </div>
+
+      <!-- STREAK & STATS BAR -->
+      <div class="streak-bar" id="streakBar">
+        <span class="streak-fire" id="streakFire"
+          ><i
+            data-lucide="flame"
+            style="width: 16px; height: 16px; color: #f59e0b"
+          ></i>
+          0 ngày</span
+        >
+        <span class="streak-xp" id="streakXP"
+          ><i
+            data-lucide="star"
+            style="width: 16px; height: 16px; color: #6366f1"
+          ></i>
+          0 XP</span
+        >
+        <span
+          class="streak-wod"
+          id="streakWOD"
+          onclick="WOD.show()"
+          title="Từ của ngày"
+          ><i data-lucide="lightbulb" style="width: 14px; height: 14px"></i> Từ
+          của ngày</span
+        >
+        <span class="streak-actions">
+          <button
+            class="streak-btn"
+            onclick="UTIL.exportData()"
+            title="Xuất dữ liệu"
+          >
+            <i data-lucide="download" style="width: 16px; height: 16px"></i>
+          </button>
+          <button
+            class="streak-btn"
+            onclick="document.getElementById('importFile').click()"
+            title="Nhập dữ liệu"
+          >
+            <i data-lucide="upload" style="width: 16px; height: 16px"></i>
+          </button>
+          <input
+            type="file"
+            id="importFile"
+            accept=".json"
+            style="display: none"
+            onchange="UTIL.importData(this)"
+          />
+          <button
+            class="streak-btn"
+            onclick="UTIL.toggleTheme()"
+            title="Đổi theme"
+          >
+            <i data-lucide="sun-moon" style="width: 16px; height: 16px"></i>
+          </button>
+        </span>
+      </div>
+
+      <!-- SEARCH BAR -->
+      <div class="search-wrap">
+        <span class="search-icon"
+          ><i data-lucide="search" style="width: 16px; height: 16px"></i
+        ></span>
+        <input
+          class="search-input"
+          id="searchInput"
+          type="text"
+          placeholder="Tìm từ vựng..."
+          oninput="SEARCH.filter(this.value)"
+          autocomplete="off"
+        />
+        <button
+          class="search-clear"
+          id="searchClear"
+          onclick="SEARCH.clear()"
+          style="display: none"
+        >
+          ×
+        </button>
+      </div>
+      <div
+        class="search-results"
+        id="searchResults"
+        style="display: none"
+      ></div>
+
+      <div class="topics">
+        <label>Chủ đề</label>
+        <div class="tgrid" id="tGrid"></div>
+      </div>
+
+      <div class="modes">
+        <button class="mbtn on" data-m="flashcard">
+          <i data-lucide="layers" style="width: 14px; height: 14px"></i>
+          Flashcard
+        </button>
+        <button class="mbtn" data-m="quiz">
+          <i data-lucide="circle-help" style="width: 14px; height: 14px"></i>
+          Trắc nghiệm
+        </button>
+        <button class="mbtn" data-m="fill">
+          <i
+            data-lucide="text-cursor-input"
+            style="width: 14px; height: 14px"
+          ></i>
+          Điền từ
+        </button>
+        <button class="mbtn" data-m="match">
+          <i data-lucide="puzzle" style="width: 14px; height: 14px"></i> Ghép từ
+        </button>
+        <button class="mbtn" data-m="spell">
+          <i data-lucide="keyboard" style="width: 14px; height: 14px"></i> Đánh
+          vần
+        </button>
+        <button class="mbtn" data-m="list">
+          <i data-lucide="list" style="width: 14px; height: 14px"></i> Danh sách
+        </button>
+        <button class="mbtn" data-m="practice">
+          <i data-lucide="brain" style="width: 14px; height: 14px"></i> Practice
+        </button>
+        <button class="mbtn" data-m="vocabplus">
+          <i data-lucide="book-open" style="width: 14px; height: 14px"></i>
+          Vocab+
+        </button>
+        <button class="mbtn" data-m="ielts">
+          <i data-lucide="target" style="width: 14px; height: 14px"></i> IELTS
+        </button>
+      </div>
+
+      <!-- FLASHCARD -->
+      <div class="panel vis" id="p-flashcard">
+        <div id="fcEmpty" class="empty hidden">
+          <span class="empty-icon">🚀</span>
+          <div class="empty-msg">// Không có từ nào trong bộ lọc này!</div>
+        </div>
+        <div id="fcContent">
+          <div class="fc-wrap" id="fcWrap">
+            <div class="fc-inner" id="fcInner">
+              <div class="fc-face fc-front">
+                <div class="fc-tag" id="fcTag"></div>
+                <div class="fc-num" id="fcNum"></div>
+                <div class="fc-img-wrap" id="fcImgWrap">
+                  <img id="fcImg" class="fc-img" alt="" />
+                  <div class="fc-img-loading" id="fcImgLoading"></div>
+                </div>
+                <div class="fc-word" id="fcWord"></div>
+                <div class="fc-ph" id="fcPh"></div>
+                <div class="fc-hint">Nhấn để lật · Vuốt trái/phải</div>
+                <button
+                  class="fc-speak"
+                  onclick="
+                    event.stopPropagation();
+                    speak();
+                  "
+                  title="Phát âm"
+                >
+                  🔈
+                </button>
+                <button
+                  class="fc-star"
+                  id="fcStar"
+                  onclick="
+                    event.stopPropagation();
+                    BOOKMARK.toggle();
+                  "
+                  title="Đánh dấu"
+                >
+                  ☆
+                </button>
+              </div>
+              <div class="fc-face fc-back">
+                <div class="fc-tag" id="fcTag2"></div>
+                <div class="fc-num" id="fcNum2"></div>
+                <div class="fc-mean" id="fcMean"></div>
+                <div class="fc-hint">Nhấn để lật lại</div>
+              </div>
+            </div>
+          </div>
+          <div class="brow">
+            <button class="btn btn-r" onclick="FC.miss()">✗ debug</button>
+            <button class="btn btn-g" onclick="FC.hit()">✓ compiled</button>
+          </div>
+          <div class="brow">
+            <button class="btn btn-o btn-sm" onclick="FC.shuffle()">
+              ⚡ Shuffle
+            </button>
+            <button class="btn btn-y btn-sm" onclick="resetAll()">
+              🔄 Reset
+            </button>
+          </div>
+          <div class="keys">
+            <kbd>Space</kbd> lật · <kbd>←</kbd> chưa biết · <kbd>→</kbd> đã biết
+          </div>
+        </div>
+      </div>
+
+      <!-- QUIZ -->
+      <div class="panel" id="p-quiz">
+        <div id="qzEmpty" class="empty hidden">
+          <span class="empty-icon">💡</span>
+          <div class="empty-msg">// Error: Cần ít nhất 4 từ để chạy test</div>
+        </div>
+        <div class="qz-wrap" id="qzContent">
+          <div class="qz-dir">
+            <button
+              class="qz-dir-btn on"
+              data-dir="en2vi"
+              onclick="setQzDir('en2vi')"
+            >
+              EN → VI
+            </button>
+            <button
+              class="qz-dir-btn"
+              data-dir="vi2en"
+              onclick="setQzDir('vi2en')"
+            >
+              VI → EN
+            </button>
+          </div>
+          <div class="qz-q">
+            <div class="qz-w" id="qzW"></div>
+            <div class="qz-p" id="qzP"></div>
+          </div>
+          <div class="qz-opts" id="qzOpts"></div>
+          <div class="qz-score" id="qzScore"></div>
+          <div class="brow" style="margin-top: 10px">
+            <button class="btn btn-o" onclick="QZ.next()">next() →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILL -->
+      <div class="panel" id="p-fill">
+        <div id="flEmpty" class="empty hidden">
+          <span class="empty-icon">▶</span>
+          <div class="empty-msg">// null: Không có từ nào để điền!</div>
+        </div>
+        <div class="fl-wrap" id="flContent">
+          <div class="fl-q">
+            <div class="fl-meaning" id="flMean"></div>
+            <div class="fl-ph" id="flPh"></div>
+            <div class="fl-hint-word" id="flHint"></div>
+            <div class="fl-blanks" id="flBlanks"></div>
+            <input
+              class="fl-input"
+              id="flInput"
+              placeholder="Gõ từ tiếng Anh rồi Enter..."
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <div class="fl-result" id="flResult"></div>
+          </div>
+          <div class="brow">
+            <button class="btn btn-o btn-sm" onclick="FL.showHint()">
+              🔍 Hint
+            </button>
+            <button class="btn btn-o btn-sm" onclick="FL.reveal()">
+              👀 Reveal
+            </button>
+            <button class="btn btn-g" onclick="FL.next()">next() →</button>
+          </div>
+          <div class="qz-score" id="flScore"></div>
+        </div>
+      </div>
+
+      <!-- MATCH -->
+      <div class="panel" id="p-match">
+        <div id="mtEmpty" class="empty hidden">
+          <span class="empty-icon">🔌</span>
+          <div class="empty-msg">// Error: Cần ít nhất 3 từ để link</div>
+        </div>
+        <div class="mt-wrap" id="mtContent">
+          <div class="mt-timer" id="mtTimer">00:00</div>
+          <div class="mt-info" id="mtInfo">
+            Chọn từ English → chọn nghĩa Tiếng Việt
+          </div>
+          <div class="mt-board">
+            <div>
+              <div class="mt-col-label">English</div>
+              <div class="mt-col" id="mtLeft"></div>
+            </div>
+            <div>
+              <div class="mt-col-label">Tiếng Việt</div>
+              <div class="mt-col" id="mtRight"></div>
+            </div>
+          </div>
+          <div class="brow">
+            <button class="btn btn-o" onclick="MT.newRound()">
+              ⚡ New Round
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPELL -->
+      <div class="panel" id="p-spell">
+        <div id="spEmpty" class="empty hidden">
+          <span class="empty-icon">🐛</span>
+          <div class="empty-msg">// null: Không có từ nào để debug!</div>
+        </div>
+        <div class="sp-wrap" id="spContent">
+          <div class="sp-q">
+            <div class="sp-meaning" id="spMean"></div>
+            <div class="sp-ph" id="spPh"></div>
+            <div class="sp-hint-text" id="spHintText"></div>
+            <div class="sp-letters" id="spLetters"></div>
+          </div>
+          <div class="sp-scramble" id="spScramble"></div>
+          <div class="brow">
+            <button class="btn btn-o btn-sm" onclick="SP.undo()">⬅ Undo</button>
+            <button class="btn btn-o btn-sm" onclick="SP.showHint()">
+              🔍 Hint
+            </button>
+            <button class="btn btn-g" onclick="SP.next()">next() →</button>
+          </div>
+          <div class="qz-score" id="spScore"></div>
+        </div>
+      </div>
+
+      <!-- LIST -->
+      <div class="panel" id="p-list">
+        <div class="ls-wrap">
+          <input
+            class="ls-search"
+            id="lsSearch"
+            placeholder=">_ grep từ vựng..."
+          />
+          <div id="lsList"></div>
+          <div id="lsEmpty" class="empty hidden">
+            <span class="empty-icon">📊</span>
+            <div class="empty-msg">// 0 results found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRACTICE 4 SKILLS -->
+      <div class="panel" id="p-practice">
+        <div class="pr-wrap">
+          <div class="pr-topic-info" id="prTopicInfo">
+            Chọn chủ đề ở trên để luyện tập
+          </div>
+          <div class="pr-skills">
+            <button
+              class="pr-skill-btn on"
+              data-sk="listening"
+              onclick="PR.setSkill('listening')"
+            >
+              <span class="pr-skill-icon">🎧</span>Listening
+            </button>
+            <button
+              class="pr-skill-btn"
+              data-sk="speaking"
+              onclick="PR.setSkill('speaking')"
+            >
+              <span class="pr-skill-icon">🎤</span>Speaking
+            </button>
+            <button
+              class="pr-skill-btn"
+              data-sk="reading"
+              onclick="PR.setSkill('reading')"
+            >
+              <span class="pr-skill-icon">📖</span>Reading
+            </button>
+            <button
+              class="pr-skill-btn"
+              data-sk="writing"
+              onclick="PR.setSkill('writing')"
+            >
+              <span class="pr-skill-icon">✍️</span>Writing
+            </button>
+          </div>
+          <div class="pr-generate">
+            <button class="pr-gen-btn" id="prGenBtn" onclick="PR.generate()">
+              ⚡ Generate Bài Tập
+            </button>
+          </div>
+          <div class="pr-content" id="prContent">
+            <div class="pr-empty">
+              // Nhấn <strong>Generate</strong> để AI tạo bài luyện tập 4 kỹ
+              năng dựa trên từ vựng chủ đề hiện tại
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Chatbot Toggle -->
+      <button
+        class="pr-chat-toggle"
+        id="prChatToggle"
+        onclick="CHAT.toggle()"
+        title="AI Chatbot"
+      >
+        <i
+          data-lucide="bot-message-square"
+          style="width: 22px; height: 22px"
+        ></i
+        ><span class="badge" id="chatBadge"></span>
+      </button>
+      <div class="pr-chat-panel" id="prChatPanel">
+        <div class="pr-chat-head">
+          <span>🤖</span>
+          <span class="pr-chat-head-title">AI Tutor</span>
+          <button class="pr-chat-head-close" onclick="CHAT.toggle()">×</button>
+        </div>
+        <div class="pr-chat-msgs" id="chatMsgs">
+          <div class="pr-chat-msg ai">
+            Xin chào! Mình là AI Tutor 👋 Hỏi mình bất kỳ điều gì về bài tập,
+            ngữ pháp, từ vựng hoặc IELTS tips nhé!
+          </div>
+        </div>
+        <div class="pr-chat-input-wrap">
+          <input
+            class="pr-chat-input"
+            id="chatInput"
+            placeholder="Hỏi AI về bài tập..."
+            onkeydown="if (event.key === 'Enter') CHAT.send();"
+          />
+          <button class="pr-chat-send" onclick="CHAT.send()">Gửi</button>
+        </div>
+      </div>
+
+      <!-- VOCAB+ ENRICHMENT -->
+      <div class="panel" id="p-vocabplus">
+        <div class="vp-wrap">
+          <div class="vp-header">
+            <div class="vp-topic" id="vpTopicInfo">
+              Chọn chủ đề để xem Vocab+
+            </div>
+          </div>
+          <div class="vp-gen-row">
+            <button class="vp-gen-btn" id="vpGenBtn" onclick="VP.generate()">
+              ⚡ Generate Vocab+
+            </button>
+          </div>
+          <div class="vp-content" id="vpContent">
+            <div class="vp-empty">
+              // Nhấn <strong>Generate</strong> để AI tạo từ đồng nghĩa, trái
+              nghĩa & collocations
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IELTS PRACTICE -->
+      <div class="panel" id="p-ielts">
+        <div class="il-wrap">
+          <div class="il-title">🎯 IELTS Practice Test</div>
+          <div class="il-subtitle">Chọn kỹ năng để lấy đề luyện thi IELTS</div>
+          <div class="il-cards" id="ilCards">
+            <div class="il-card il-listen" onclick="IL.start('listening')">
+              <div class="il-card-icon">🎧</div>
+              <div class="il-card-name">Listening</div>
+              <div class="il-card-desc">
+                4 Parts · 40 câu · 30 phút<br />Nghe đoạn hội thoại & bài giảng
+              </div>
+            </div>
+            <div class="il-card il-speak" onclick="IL.start('speaking')">
+              <div class="il-card-icon">🎙️</div>
+              <div class="il-card-name">Speaking</div>
+              <div class="il-card-desc">
+                3 Parts · 11-14 phút<br />Interview, Cue Card & Discussion
+              </div>
+            </div>
+            <div class="il-card il-read" onclick="IL.start('reading')">
+              <div class="il-card-icon">📚</div>
+              <div class="il-card-name">Reading</div>
+              <div class="il-card-desc">
+                3 Passages · 40 câu · 60 phút<br />Academic reading
+                comprehension
+              </div>
+            </div>
+            <div class="il-card il-write" onclick="IL.start('writing')">
+              <div class="il-card-icon">✍️</div>
+              <div class="il-card-name">Writing</div>
+              <div class="il-card-desc">
+                Task 1 + Task 2 · 60 phút<br />Graph description & Essay
+              </div>
+            </div>
+          </div>
+          <div class="il-test" id="ilTest" style="display: none">
+            <div class="il-test-header">
+              <button class="il-back" onclick="IL.backToMenu()">
+                ← Quay lại
+              </button>
+              <div class="il-test-title" id="ilTestTitle"></div>
+              <div class="il-timer" id="ilTimer">00:00</div>
+            </div>
+            <div class="il-test-content" id="ilTestContent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- WOD Modal -->
+    <div
+      class="wod-overlay"
+      id="wodOverlay"
+      onclick="if (event.target === this) WOD.close();"
+    >
+      <div class="wod-card">
+        <div class="wod-label">💡 Từ của ngày</div>
+        <div class="wod-word" id="wodWord"></div>
+        <div class="wod-ph" id="wodPh"></div>
+        <div class="wod-mean" id="wodMean"></div>
+        <div class="wod-topic" id="wodTopic"></div>
+        <button class="wod-close" onclick="WOD.close()">Đóng</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
