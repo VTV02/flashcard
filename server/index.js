@@ -24,9 +24,18 @@ app.use("/api", proxyRoutes);
 
 // Serve frontend in production
 const clientDist = path.join(__dirname, "..", "client", "dist");
-app.use(express.static(clientDist));
+app.use(express.static(clientDist, {
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    // Don't cache index.html so new deploys take effect immediately
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 app.get("*", (req, res) => {
   if (!req.path.startsWith("/api")) {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, "index.html"));
   }
 });
