@@ -62,6 +62,16 @@ export function sndNo() {
 import { ttsUrl } from "./api.js";
 let ttsAudio = null;
 
+function fallbackSpeak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text.substring(0, 200));
+    u.lang = "en-US";
+    u.rate = 0.85;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
 export function speak(word) {
   if (!word) return;
   if (ttsAudio) {
@@ -70,14 +80,24 @@ export function speak(word) {
   }
   const url = ttsUrl(word);
   ttsAudio = new Audio(url);
+
+  // Timeout: if not playing within 5s, use browser TTS
+  const timeout = setTimeout(() => {
+    if (ttsAudio && ttsAudio.readyState < 3) {
+      ttsAudio.pause();
+      ttsAudio = null;
+      fallbackSpeak(word);
+    }
+  }, 5000);
+
+  ttsAudio.onended = () => clearTimeout(timeout);
+  ttsAudio.onerror = () => {
+    clearTimeout(timeout);
+    fallbackSpeak(word);
+  };
   ttsAudio.play().catch(() => {
-    try {
-      const u = new SpeechSynthesisUtterance(word);
-      u.lang = "en-US";
-      u.rate = 0.85;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-    } catch (e) {}
+    clearTimeout(timeout);
+    fallbackSpeak(word);
   });
 }
 
@@ -88,7 +108,8 @@ export function speakLong(text, voice = "en-US-AriaNeural", rate = "-10%") {
   }
   const url = ttsUrl(text, voice, rate);
   ttsAudio = new Audio(url);
-  ttsAudio.play().catch(() => {});
+  ttsAudio.onerror = () => fallbackSpeak(text);
+  ttsAudio.play().catch(() => fallbackSpeak(text));
 }
 
 export function stopAudio() {

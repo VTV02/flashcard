@@ -30,6 +30,14 @@ const imgCache = {};
 const ttsCache = {};
 
 // ===== TTS =====
+let ttsInstance = null;
+
+async function getTTS(voice) {
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+  return tts;
+}
+
 router.get("/tts", async (req, res) => {
   const text = req.query.text || "";
   const voice = req.query.voice || "en-US-AriaNeural";
@@ -49,17 +57,28 @@ router.get("/tts", async (req, res) => {
   }
 
   try {
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+    const tts = await getTTS(voice);
     const { audioStream } = tts.toStream(text, { rate });
+
+    // Timeout after 10 seconds
+    const timeout = setTimeout(() => {
+      if (!res.headersSent) {
+        audioStream.destroy();
+        res.status(504).json({ error: "TTS timeout" });
+      }
+    }, 10000);
 
     const chunks = [];
     audioStream.on("data", (chunk) => {
       if (Buffer.isBuffer(chunk)) chunks.push(chunk);
     });
     audioStream.on("end", () => {
+      clearTimeout(timeout);
+      if (res.headersSent) return;
       const audioBuffer = Buffer.concat(chunks);
-      ttsCache[cacheKey] = audioBuffer;
+      if (audioBuffer.length > 0) {
+        ttsCache[cacheKey] = audioBuffer;
+      }
       res.writeHead(200, {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "public, max-age=86400",
@@ -67,12 +86,13 @@ router.get("/tts", async (req, res) => {
       res.end(audioBuffer);
     });
     audioStream.on("error", (e) => {
+      clearTimeout(timeout);
       console.error("TTS stream error:", e.message);
-      res.status(500).json({ error: e.message });
+      if (!res.headersSent) res.status(500).json({ error: e.message });
     });
   } catch (e) {
     console.error("TTS error:", e.message);
-    res.status(500).json({ error: e.message });
+    if (!res.headersSent) res.status(500).json({ error: e.message });
   }
 });
 
@@ -137,6 +157,7 @@ router.post("/messages", (req, res) => {
       "x-api-key": process.env.ANTHROPIC_API_KEY,
       "anthropic-version": "2023-06-01",
     },
+    timeout: 30000,
   };
 
   const proxy = https.request(options, (apiRes) => {
@@ -144,8 +165,13 @@ router.post("/messages", (req, res) => {
     apiRes.pipe(res);
   });
 
+  proxy.on("timeout", () => {
+    proxy.destroy();
+    if (!res.headersSent) res.status(504).json({ error: "API timeout" });
+  });
+
   proxy.on("error", (e) => {
-    res.status(500).json({ error: e.message });
+    if (!res.headersSent) res.status(500).json({ error: e.message });
   });
 
   proxy.write(body);

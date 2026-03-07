@@ -101,17 +101,24 @@ export function imageUrl(query) {
   return `${API_BASE}/image?q=${encodeURIComponent(query)}`;
 }
 
-export async function aiMessage(messages, system, maxTokens = 4000) {
-  const res = await fetch(API_BASE + "/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-6",
-      max_tokens: maxTokens,
-      system,
-      messages,
-    }),
-  });
-  if (!res.ok) throw new Error("API " + res.status);
-  return res.json();
+export async function aiMessage(messages, system, maxTokens = 2048) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  try {
+    const res = await fetch(API_BASE + "/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-haiku-4-5-20251001",
+        max_tokens: maxTokens,
+        system,
+        messages,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error("API " + res.status);
+    return res.json();
+  } finally {
+    clearTimeout(timeout);
+  }
 }
