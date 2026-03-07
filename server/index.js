@@ -16,6 +16,15 @@ const PORT = process.env.PORT || 5556;
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
+// Set permissive CSP to allow inline scripts (needed for onclick handlers)
+app.use((req, res, next) => {
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https:; media-src 'self' blob: https:;"
+  );
+  next();
+});
+
 // API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/decks", deckRoutes);
